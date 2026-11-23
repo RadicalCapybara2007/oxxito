@@ -1,0 +1,43 @@
+services:
+  oxxito-mongodb:
+    image: mongo:7.0
+    container_name: oxxito-mongodb
+    restart: unless-stopped
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - oxxito-network
+
+  oxxito-api:
+    build: .
+    container_name: oxxito-api
+    restart: unless-stopped
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://oxxito-mongodb:27017/oxxito_db
+      - SERVER_PORT=8080
+    depends_on:
+      - oxxito-mongodb
+    networks:
+      - oxxito-network
+
+  oxxito-nginx:
+    image: nginx:alpine
+    container_name: oxxito-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - oxxito-api
+    networks:
+      - oxxito-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  oxxito-network:
+    driver: bridge
